@@ -1,0 +1,51 @@
+[
+  {
+    "task_definition": "Write a function to remove all elements from a given list present in another list.",
+    "function_definition": "def remove_elements(list1, list2):",
+    "test_imports": [],
+    "test_list": [
+      "assert remove_elements([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], [1, 3, 5, 7]) == [2, 4, 6, 8, 9, 10]",
+      "assert remove_elements([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], [5, 7]) == [1, 2, 3, 4, 6, 8, 9, 10]"
+    ]
+  },
+  {
+    "task_id": 311,
+    "task_definition": "Write a python function to set the left most unset bit.",
+    "function_definition": "def set_left_most_unset_bit(n):",
+    "test_imports": [],
+    "test_list": [
+      "assert set_left_most_unset_bit(12) == 14",
+      "assert set_left_most_unset_bit(15) == 15"
+    ]
+  },
+  {
+  "task_id": 87,
+  "task_definition": "Write a function to merge three dictionaries into a single expression.",
+  "function_definition": "def merge_dictionaries_three(dict1,dict2, dict3):",
+  "test_imports": [],
+  "test_list": [
+    "assert merge_dictionaries_three({ \"R\": \"Red\", \"B\": \"Black\", \"P\": \"Pink\" }, { \"G\": \"Green\", \"W\": \"White\" },{\"L\":\"lavender\",\"B\":\"Blue\"})=={'W': 'White', 'P': 'Pink', 'B': 'Black', 'R': 'Red', 'G': 'Green', 'L': 'lavender'}",
+    "assert merge_dictionaries_three({ \"R\": \"Red\", \"B\": \"Black\", \"P\": \"Pink\" },{\"L\":\"lavender\",\"B\":\"Blue\"},{ \"G\": \"Green\", \"W\": \"White\" })=={'B': 'Black', 'P': 'Pink', 'R': 'Red', 'G': 'Green', 'L': 'lavender', 'W': 'White'}"
+  ]
+  },
+  {
+  "task_id": 272,
+  "task_definition": "Write a function to perfom the rear element extraction from list of tuples records.",
+  "function_definition": "def rear_extract(test_list):",
+  "test_imports": [],
+  "test_list": [
+    "assert rear_extract([(1, 'Sai', 36), (2, 'Ayesha', 25), (3, 'Salman', 45)]) == [36, 25, 45]",
+    "assert rear_extract([(1, 'Sudeep', 14), (2, 'Vandana', 36), (3, 'Dawood', 56)]) == [14, 36, 56]"
+  ]
+  },
+  {
+  "task_id": 59,
+  "task_definition": "Write a function to find the nth octagonal number.",
+  "function_definition": "def is_octagonal(n):",
+  "test_imports": [],
+  "test_list": [
+    "assert is_octagonal(10) == 280",
+    "assert is_octagonal(15) == 645"
+  ]
+}
+]
