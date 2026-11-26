@@ -16,8 +16,6 @@ class ProviderConfig:
     api_key: str
     models: dict[int, str]
 
-PROVIDERS_NAME = ["gemini", "mistral", "openrouter"]
-
 PROVIDERS = {
     "gemini": ProviderConfig(
         "https://generativelanguage.googleapis.com/v1beta/openai/",
@@ -88,8 +86,11 @@ class LLMProvider(AbstractLLMProvider):
 
 
 class LLMRouter:
-	def __init__(self):
-		self.providers_iter = iter([LLMProvider(name) for name in PROVIDERS_NAME])
+	def __init__(self, providers=None):
+		if not providers:
+			self.providers_iter = iter([LLMProvider(name) for name in PROVIDERS.keys()])
+		else:
+			self.providers_iter = iter(providers)
 		self.current_provider = next(self.providers_iter)
 
 	def generate(self, prompt: list[dict[str, str]])-> str:
@@ -100,11 +101,11 @@ class LLMRouter:
 			except RateLimitError:
 				if not self.current_provider.change_model():
 					if not self.change_provider():
-						return ProviderError("No more token.....")
+						return ProviderError("No more token.....\n")
 			
 			except AuthenticationError, APIConnectionError, InternalServerError:
 				if not self.change_provider():
-					return ProviderError("All provider broken....")
+					return ProviderError("All provider broken....\n")
 
 	def change_provider(self)-> bool:
 		previous_provider = self.current_provider
@@ -112,7 +113,7 @@ class LLMRouter:
 		if not self.current_provider:
 			return False
 		else:
-			print(f"switching {previous_provider.provider_name} to {self.get_provider()}....")
+			print(f"switching {previous_provider.provider_name} to {self.get_provider()}....\n")
 			return True
 
 	def get_provider(self)-> str:
