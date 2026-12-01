@@ -1,8 +1,16 @@
 import os
+from .get_api_key import get_api_keys
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from dotenv import load_dotenv
-from openai import OpenAI, APIConnectionError, AuthenticationError, RateLimitError, InternalServerError
+from openai import (OpenAI,
+                    APIConnectionError,
+					AuthenticationError,
+					RateLimitError,
+					InternalServerError,
+					PermissionDeniedError,
+					NotFoundError,
+					APITimeoutError)
 
 load_dotenv()
 
@@ -55,18 +63,26 @@ class AbstractLLMProvider(ABC):
 	def change_model(self):
 		...
 
+	def change_key(self):
+		...
+
+	def refresh_model(self):
+		...
+
 
 class LLMProvider(AbstractLLMProvider):
 	def __init__(self, provider_name: str):
 		if provider_name not in PROVIDERS.keys():
 			raise ValueError(f"Unknown provider: {provider_name}")
-		provider = PROVIDERS[provider_name]
-		api_key = os.getenv(provider.api_key)
-		if not api_key:
+		self.provider = PROVIDERS[provider_name]
+		api_keys = get_api_keys(self.provider.api_key)
+		if not api_keys:
 			raise ValueError(f"api_key of {provider_name} not found")
-		self.client = OpenAI(base_url=provider.base_url, api_key=api_key)
+		self.api_key_iter = iter(api_keys)
+		self.current_key = next(self.api_key_iter)
+		self.client = OpenAI(base_url=self.provider.base_url, api_key=self.current_key)
 		self.provider_name = provider_name
-		self.models_iter = iter(provider.models.values())
+		self.models_iter = iter(self.provider.models.values())
 		self.current_model = next(self.models_iter)
 
 	def generate(self, prompt: list[dict[str, str]])-> str:
@@ -77,35 +93,86 @@ class LLMProvider(AbstractLLMProvider):
 		)
 		return(response.choices[0].message.content) or ""
 
+	def change_key(self) -> bool:
+		self.current_key = next(self.api_key_iter, None)
+		if not self.current_key:
+			return False
+		print(f"Switching API Key of {self.provider_name}")
+		self.client = OpenAI(base_url=self.provider.base_url, api_key=self.current_key)
+		self.refresh_model()
+		return True
+
 	def change_model(self)-> bool:
+		prev_model = self.current_model
 		self.current_model = next(self.models_iter, None)
 		if not self.current_model:
 			return False
 		else:
+			print(f"switching model: {prev_model} to {self.current_model}....\n")
 			return True
+
+	def refresh_model(self):
+		self.models_iter = iter(self.provider.models.values())
+		self.current_model = next(self.models_iter)
 
 
 class LLMRouter:
 	def __init__(self, providers=None):
 		if not providers:
-			self.providers_iter = iter([LLMProvider(name) for name in PROVIDERS.keys()])
+			p = []
+			for name in PROVIDERS.keys():
+				try:
+					p.append(LLMProvider(name))
+				except ValueError as e:
+					print(f"Provider Error: {name} can't be initialize: {e}")
+					
+					pass
+			if not p:
+				raise ValueError("All providers fail")
+			self.providers_iter = iter(p)
 		else:
 			self.providers_iter = iter(providers)
 		self.current_provider = next(self.providers_iter)
 
-	def generate(self, prompt: list[dict[str, str]])-> str:
-		while True:
-			try:
-				return self.current_provider.generate(prompt)
-			
-			except RateLimitError:
-				if not self.current_provider.change_model():
+	def generate(self, prompt: list[dict[str, str]]) -> str:
+			while True:
+				try:
+					return self.current_provider.generate(prompt)
+
+				except RateLimitError:
+					if not self.current_provider.change_model():
+						if not self.current_provider.change_key():
+							if not self.change_provider():
+								raise ProviderError(
+									"All API keys, models, and fallback providers exhausted due to rate limits or quota exhaustion."
+								)
+
+				except AuthenticationError:
+					if not self.current_provider.change_key():
+						if not self.change_provider():
+							raise ProviderError(
+								"Authentication failed: all configured API keys and fallback providers were rejected."
+							)
+
+				except PermissionDeniedError:
+					if not self.current_provider.change_model():
+						if not self.change_provider():
+							raise ProviderError(
+								"Permission denied: no configured API key or provider has access to the requested models."
+							)
+
+				except NotFoundError:
+					if not self.current_provider.change_model():
+						if not self.change_provider():
+							raise ProviderError(
+								"Model not found: none of the configured models exist on the available providers."
+							)
+
+				except (APIConnectionError, InternalServerError, APITimeoutError):
 					if not self.change_provider():
-						return ProviderError("No more token.....\n")
-			
-			except AuthenticationError, APIConnectionError, InternalServerError:
-				if not self.change_provider():
-					return ProviderError("All provider broken....\n")
+						raise ProviderError(
+							"Provider unavailable: all configured LLM providers are unreachable or returned server errors."
+						)
 
 	def change_provider(self)-> bool:
 		previous_provider = self.current_provider

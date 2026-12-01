@@ -23,13 +23,13 @@ class FakeSandbox:
     pass
 
   def execute(self, code: str) -> FakeExecResult:
-    print(f"\n[FAKE SANDBOX] Code reçu du LLM à exécuter :\n{code}\n")
+    print(f"\n[FAKE SANDBOX] Code recu du LLM a executer :\n{code}\n")
 
     try:
       local_scope = {}
       exec(code, {}, local_scope)
       return FakeExecResult(
-          stdout="Exécution simulée avec succès par la Fake Sandbox."
+          stdout="Execution simulee avec succes par la Fake Sandbox."
       )
     except Exception as e:
       return FakeExecResult(error=str(e), stderr=str(e))

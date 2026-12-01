@@ -1,5 +1,7 @@
 import httpx
-from bug_brother.llm.provider import AbstractLLMProvider, LLMRouter
+import os
+from bug_brother.llm.provider import AbstractLLMProvider, LLMRouter, ProviderError
+from bug_brother.llm.get_api_key import get_api_keys
 from openai import InternalServerError, RateLimitError, APIConnectionError, AuthenticationError
 
 class FakeLLMProvider(AbstractLLMProvider):
@@ -21,9 +23,16 @@ class FakeLLMProvider(AbstractLLMProvider):
         return True
 
 
+
+
+
+keys = FILES = os.getenv("GEMINI_API_KEY").split(",")
+api_gemini = os.environ["GEMINI_API_KEY"]
+api_mistral = os.environ["MISTRAL_API_KEY"]
+
 fake_req = httpx.Request("POST", "https://fake.api")
 err_503 = InternalServerError("Service Unavailable", response=httpx.Response(503, request=fake_req), body=None)
-err_429 = RateLimitError("Quota dépassé", response=httpx.Response(429, request=fake_req), body=None)
+err_429 = RateLimitError("Quota depasse", response=httpx.Response(429, request=fake_req), body=None)
 
 p1 = FakeLLMProvider({"InternalError": err_503})
 p2 = FakeLLMProvider({"RateLimit1": err_429, "RateLimit2": err_429, "RateLimit3": err_429})
@@ -34,8 +43,10 @@ messages=[
     {"role": "system", "content": "You are a coding assistant that talks like a pirate."},
     {"role": "user", "content": "How do I check if a Python object is an instance of a class?"},
 ]
-print(router.generate(messages))
-
+try:
+    print(router.generate(messages))
+except ProviderError as e:
+    print(e)
 
 
 
