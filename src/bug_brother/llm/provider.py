@@ -71,13 +71,25 @@ class AbstractLLMProvider(ABC):
 
 
 class LLMProvider(AbstractLLMProvider):
-	def __init__(self, provider_name: str):
+	def __init__(self, provider_name: str, base_url: str = None, model_name: str = None):
+		# user input CLI
+		if base_url and model_name:
+			clean_url = base_url.strip().rstrip("/")
+			matched_config = None
+
+			for cfg in PROVIDERS.values():
+				if cfg.base_url.rstrip("/") == clean_url:
+					matched_config = cfg
+					break
+
 		if provider_name not in PROVIDERS.keys():
 			raise ValueError(f"Unknown provider: {provider_name}")
+
 		self.provider = PROVIDERS[provider_name]
 		api_keys = get_api_keys(self.provider.api_key)
 		if not api_keys:
 			raise ValueError(f"api_key of {provider_name} not found")
+
 		self.api_key_iter = iter(api_keys)
 		self.current_key = next(self.api_key_iter)
 		self.client = OpenAI(base_url=self.provider.base_url, api_key=self.current_key)
